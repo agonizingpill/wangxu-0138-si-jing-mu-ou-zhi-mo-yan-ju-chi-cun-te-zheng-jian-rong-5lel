@@ -1,0 +1,126 @@
+{
+  "catalog": {
+    "guide_slots": [
+      {
+        "code": "SLOT-22",
+        "puppet": "RAINBIRD",
+        "opening_mm": 2.2,
+        "depth_mm": 4.3,
+        "margin_mm": 0.1,
+        "assembly": "paper-model",
+        "reference": "桌面纸偶悬线盒蓝图"
+      }
+    ],
+    "calipers": [
+      {
+        "code": "C-11",
+        "unit": "cm",
+        "offset_mm": 0.01,
+        "uncertainty_mm": 0.02,
+        "expires_at": 1000,
+        "firmware": "v1",
+        "standard": "教学塑料标准尺"
+      }
+    ],
+    "diameter_samples": [
+      {
+        "code": "D-15",
+        "guide": "SLOT-22",
+        "caliper": "C-11",
+        "reading": 0.194,
+        "observed": 200,
+        "fixture": "blue-thread",
+        "confidence": 0.95,
+        "meter_seen": 1
+      }
+    ],
+    "feature_contracts": [
+      {
+        "code": "FEAT-V2",
+        "epoch": "v2",
+        "accepts_legacy": 1,
+        "max_age": 180,
+        "extra_error": 0.02,
+        "fallback": "manual_gauge",
+        "owner": "技台 3 组"
+      }
+    ],
+    "puppet_checks": [
+      {
+        "code": "FIT-RAIN",
+        "guide": "SLOT-22",
+        "contract": "FEAT-V2",
+        "expected_fixture": "blue-thread",
+        "verified_guide": 1,
+        "minimum_mm": 1.8,
+        "witness": "纸偶演练 12 号签"
+      }
+    ]
+  },
+  "steps": [
+    [
+      "看厘米尺回传的原始版本",
+      "convert-caliper-reading",
+      "viewer",
+      {
+        "code": "C-11",
+        "reading": 0.194,
+        "at": 300
+      },
+      {
+        "reading_mm": 1.95
+      }
+    ],
+    [
+      "换算旧协议线径",
+      "project-thread-feature",
+      "viewer",
+      {
+        "contract": "FEAT-V2",
+        "guide": "SLOT-22",
+        "at": 300
+      },
+      {
+        "status": "legacy"
+      }
+    ],
+    [
+      "排练台取纸偶尺寸提示",
+      "decide-puppet-fit",
+      "viewer",
+      {
+        "code": "FIT-RAIN",
+        "at": 300
+      },
+      {
+        "status": "model_fit"
+      }
+    ],
+    [
+      "切换到只接新尺协议",
+      "revise-feature-contract",
+      "operator",
+      {
+        "code": "FEAT-V2",
+        "if_revision": 1,
+        "accepts_legacy": 0
+      },
+      {
+        "revision": 2
+      }
+    ],
+    [
+      "旧协议回退到人工量规",
+      "decide-puppet-fit",
+      "viewer",
+      {
+        "code": "FIT-RAIN",
+        "at": 300
+      },
+      {
+        "status": "manual_gauge",
+        "reason": "incompatible_firmware"
+      }
+    ]
+  ]
+}
