@@ -1,9 +1,22 @@
 """Operating permissions and route names for the service."""
 from domain import guide_slots, calipers, diameter_samples, feature_contracts, puppet_checks
+from domain import season_print
 
 ALL = ('admin', 'operator', 'viewer')
 TEAM = ('admin', 'operator')
 ADMIN = ('admin',)
+
+# 季印底图命令的自然名别名共享同一处理器，覆盖“交场单/付印/选版/凭季号查”
+# 在既有 kebab-case 命名风格下的各种叫法。
+_SEASON_ROUTES = {}
+for _name in season_print.SUBMIT_COMMANDS:
+    _SEASON_ROUTES[_name] = (season_print.submit, TEAM)
+for _name in season_print.GET_COMMANDS:
+    _SEASON_ROUTES[_name] = (season_print.current, ALL)
+for _name in season_print.BROWSE_COMMANDS:
+    _SEASON_ROUTES[_name] = (season_print.browse, ALL)
+for _name in season_print.REVISIONS_COMMANDS:
+    _SEASON_ROUTES[_name] = (season_print.revisions, TEAM)
 
 OPERATIONS = {
     'register-guide-slot': (guide_slots.register, TEAM),
@@ -41,7 +54,11 @@ OPERATIONS = {
     'revisions-puppet-check': (puppet_checks.revisions, TEAM),
     'get-puppet-check': (puppet_checks.current, ALL),
     'decide-puppet-fit': (puppet_checks.evaluate, ALL),
+    **_SEASON_ROUTES,
 }
 
-# Mutable evidence, revocations and revisions must be checked on every request.
-NO_REPLAY = frozenset(OPERATIONS)
+# 可变证据、修订与撤回每次请求都要看到当前已提交状态，因此默认关闭请求键重放。
+# 季印付印单本身按季号冻结且处理器支持 request_key，重试（无论是否带键）都返回
+# 第一次付印的结果，所以这些提交命令保留通用幂等回执层。
+REPLAYABLE = frozenset(season_print.SUBMIT_COMMANDS)
+NO_REPLAY = frozenset(OPERATIONS) - REPLAYABLE

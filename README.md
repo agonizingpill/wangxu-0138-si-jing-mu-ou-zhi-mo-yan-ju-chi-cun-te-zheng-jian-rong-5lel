@@ -28,6 +28,7 @@ curl http://127.0.0.1:19817/health
 | 线径读数列 | `diameter-at-time` | 保留读数原单位，禁止未来数据回流或换尺后沿用同一读取。 |
 | 排练台特征契约 | `project-thread-feature` | 在线双版本投影并给历史数据扩大保守误差区间。 |
 | 排练适配判据 | `decide-puppet-fit` | 使用当前投影加上已核对的导孔，在线判定误差带是否完全落入规格。 |
+| 季印底图选版 | `submit-season-base-map` / `get-season-base-map` | 一季场单逐场登记导孔、开演时刻、占台分钟与开演时所用尺版；按各版尺场数与分钟汇总，默认以“副图挂次最少”选唯一底图（`policy=least_blocking` 改为副图遮挡分钟最少，也可用 `base_version` 显式指定），返回需挂副图的场数与分钟。首次交单即在同一事务冻结订单与逐场快照；同季同单重试（含 `Idempotency-Key`）与事后尺台账修订都不改变凭季号查到的版别和副图场数、分钟。`submit-season-print`、`get-season-print` 等为同义命令名，`browse-season-print`、`revisions-season-print` 提供列表与证据复核。 |
 
 在线算法采用单位投影、双版本兼容、观测时限和保守区间相交。有效记录、修订证据和操作回执经 SQLite WAL 持久化；命令执行和审计提交在同一事务。接口可用相应 `get-*`、`browse-*` 和 `revisions-*` 命令复核旧值与修订来源。
 

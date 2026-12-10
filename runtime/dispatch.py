@@ -1,6 +1,7 @@
 """Dispatch a domain command and persist its typed outcome and audit event."""
 from hashlib import sha256
 from importlib import import_module
+import inspect
 import json
 import sqlite3
 
@@ -18,6 +19,14 @@ def canonical(value):
             return dict(item)
         raise TypeError(f"Non-JSON result {type(item).__name__}")
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), default=convert, allow_nan=False)
+
+
+def _invoke_handler(handler, conn, body, role, request_key):
+    # New frozen-publication handlers may opt into the idempotency key; the
+    # established record handlers keep the historical (conn, body, role) shape.
+    if "request_key" in inspect.signature(handler).parameters:
+        return handler(conn, body, role, request_key=request_key)
+    return handler(conn, body, role)
 
 
 def invoke(command, body, role, path=None, request_key=None):
@@ -48,7 +57,7 @@ def invoke(command, body, role, path=None, request_key=None):
                 if old["request_digest"] != checksum:
                     raise BusinessError("Idempotency key was used with a different body")
                 return json.loads(old["result"])
-        outcome = json.loads(canonical(handler(conn, body, role)))
+        outcome = json.loads(canonical(_invoke_handler(handler, conn, body, role, request_key)))
         conn.execute("INSERT INTO service_events(operation,role) VALUES(?,?)", (command, role))
         if request_key:
             conn.execute(
